@@ -1,0 +1,415 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>cmd: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/aaronireland/Aaron_Challenge/cc-validator/cmd/abcd_bank.go (100.0%)</option>
+				
+				<option value="file1">github.com/aaronireland/Aaron_Challenge/cc-validator/cmd/validate.go (90.9%)</option>
+				
+				<option value="file2">github.com/aaronireland/Aaron_Challenge/cc-validator/main.go (0.0%)</option>
+				
+				<option value="file3">github.com/aaronireland/Aaron_Challenge/cc-validator/validate/validation.go (100.0%)</option>
+				
+				<option value="file4">github.com/aaronireland/Aaron_Challenge/cc-validator/validate/validators.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package cmd
+
+import (
+        v "github.com/aaronireland/Aaron_Challenge/cc-validator/validate"
+)
+
+type abcdBankValidator interface {
+        Validate(input string) (validated bool, errs []error)
+}
+
+func NewAbcdBankValidator() abcdBankValidator <span class="cov8" title="1">{
+        validator := &amp;v.Validation{}
+        validator.Require(v.LeadingDigit(4, 5, 6))
+        validator.Require(v.DigitCountEquals(16))
+        validator.Require(v.OnlyDigitsOrValidSeparator("-", 4))
+        validator.Require(v.DoesNotExceedMaxRepeatingDigits(3))
+
+        return validator
+}</span>
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">// Cobra CLI command to validate batches of ABCD Bank Credit Card numbers
+//
+// Implementation of the HackerRank code challenge.
+//
+//        Validates lines of data provided either by unix pipe or file path.
+//
+// Usage:
+//
+//        validate [flags]
+//
+// Flags:
+//
+//        -f, --file string   path to a file containing the data to validate
+//        -h, --help          help for validate
+//        -v, --verbose       output full validation result with input text and the error messages
+package cmd
+
+import (
+        "bufio"
+        "fmt"
+        "io"
+        "os"
+        "strconv"
+
+        "github.com/spf13/afero"
+        "github.com/spf13/cobra"
+)
+
+const MAXLINES = 99
+
+var (
+        cmdFs         *afero.Afero
+        fs            afero.Fs
+        filePath      string
+        verbose       bool
+        validationCmd = &amp;cobra.Command{
+                Use:   "validate",
+                Short: "Validate a batch of credit card numbers",
+                Long: `Implementation of the HackerRank code challenge.1
+                Validates lines of data provided either by unix pipe or file path.`,
+                RunE: RunValidation,
+        }
+)
+
+func init() <span class="cov8" title="1">{
+        fs = afero.NewOsFs()
+        cmdFs = &amp;afero.Afero{Fs: fs}
+        InitValidationCmdFlags(validationCmd)
+}</span>
+
+func InitValidationCmdFlags(cmd *cobra.Command) <span class="cov8" title="1">{
+        cmd.Flags().StringVarP(
+                &amp;filePath, "file", "f", "", "path to a file containing the data to validate",
+        )
+        cmd.Flags().BoolVarP(
+                &amp;verbose, "verbose", "v", false, "output full validation result with input text and the error messages",
+        )
+}</span>
+
+func RunValidation(cmd *cobra.Command, args []string) error <span class="cov8" title="1">{
+
+        validator := NewAbcdBankValidator()
+
+        r, err := dataReader(filePath)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">defer func() </span><span class="cov8" title="1">{ _ = r.Close() }</span>()
+
+        <span class="cov8" title="1">var count int
+        scanner := bufio.NewScanner(bufio.NewReader(r))
+        for scanner.Scan() </span><span class="cov8" title="1">{
+                input := scanner.Text()
+                switch count </span>{
+                case 0:<span class="cov8" title="1">
+                        expected, err := strconv.Atoi(input)
+                        if err != nil </span><span class="cov8" title="1">{
+                                return fmt.Errorf("malformed input: first line must be the size of the batch, got: %s", input)
+                        }</span> else<span class="cov8" title="1"> if expected &gt; MAXLINES || expected &lt; 1 </span><span class="cov8" title="1">{
+                                return fmt.Errorf("invalid input: %v, must be between 1 and %v", expected, MAXLINES)
+                        }</span>
+                case MAXLINES + 1:<span class="cov0" title="0">
+                        return nil</span>
+                default:<span class="cov8" title="1">
+                        isValid, errs := validator.Validate(input)
+                        cmd.Println(validationToString(input, isValid, errs...))</span>
+                }
+                <span class="cov8" title="1">count++</span>
+        }
+
+        <span class="cov8" title="1">return nil</span>
+}
+
+func Execute() <span class="cov8" title="1">{
+        if err := validationCmd.Execute(); err != nil </span><span class="cov8" title="1">{
+                os.Exit(1)
+        }</span>
+}
+
+func validationToString(input string, isValid bool, errs ...error) string <span class="cov8" title="1">{
+        validStr := "INVALID"
+        if isValid </span><span class="cov8" title="1">{
+                validStr = "VALID"
+        }</span>
+
+        <span class="cov8" title="1">if !verbose </span><span class="cov8" title="1">{
+                return validStr
+        }</span>
+
+        <span class="cov8" title="1">msg := fmt.Sprintf("%s: %s", input, validStr)
+        if len(errs) &gt; 0 </span><span class="cov8" title="1">{
+                errMsg := fmt.Sprintf("%d validation errors...", len(errs))
+                for _, err := range errs </span><span class="cov8" title="1">{
+                        errStr := fmt.Sprintf("\n\t- %s", err)
+                        errMsg += errStr
+                }</span>
+                <span class="cov8" title="1">msg = fmt.Sprintf("%s with %s", msg, errMsg)</span>
+        }
+
+        <span class="cov8" title="1">return msg</span>
+}
+
+func isInputFromPipe() bool <span class="cov8" title="1">{
+        fi, _ := os.Stdin.Stat()
+        return fi.Mode()&amp;os.ModeCharDevice == 0
+}</span>
+
+func dataReader(fp string) (io.ReadCloser, error) <span class="cov8" title="1">{
+        if fp == "" &amp;&amp; isInputFromPipe() </span><span class="cov8" title="1">{
+                return os.Stdin, nil
+        }</span>
+
+        <span class="cov8" title="1">if !fileExists(fp) </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("the file provided does not exist")
+        }</span>
+
+        <span class="cov8" title="1">file, err := fs.Open(fp)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("unable to read the file %s: %w", fp, err)
+        }</span>
+        <span class="cov8" title="1">return file, nil</span>
+}
+
+func fileExists(filepath string) bool <span class="cov8" title="1">{
+        info, err := fs.Stat(filepath)
+        if os.IsNotExist(err) </span><span class="cov0" title="0">{
+                return false
+        }</span>
+        <span class="cov8" title="1">return !info.IsDir()</span>
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package main
+
+import (
+        "github.com/aaronireland/Aaron_Challenge/cc-validator/cmd"
+)
+
+func main() <span class="cov0" title="0">{
+        cmd.Execute()
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package validate
+
+// Check function validates the input for a specific condition
+type Check func(input string) error
+
+// Validation struct stores an array of functions which will
+// ensure that the input provided meets all the conditions
+type Validation struct {
+        required []Check
+}
+
+// Require function addds the Check function in with the correct scope
+func (v *Validation) Require(check Check) <span class="cov8" title="1">{
+        v.required = append(v.required, check)
+}</span>
+
+// Validate function validates the input provided for all the conditions
+func (v *Validation) Validate(input string) (validated bool, errs []error) <span class="cov8" title="1">{
+        for _, check := range v.required </span><span class="cov8" title="1">{
+                if err := check(input); err != nil </span><span class="cov8" title="1">{
+                        errs = append(errs, err)
+                }</span>
+        }
+
+        <span class="cov8" title="1">validated = len(errs) == 0
+
+        return validated, errs</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">// validators.go contains all the templated validation checks. These return wrapped functions to allow
+// configuration and because compiling regex patterns are expensive, it's more performant to compile them
+// one time and then run the check as many times as neeeded.
+package validate
+
+import (
+        "fmt"
+        "regexp"
+        "strconv"
+)
+
+// LeadingDigit function validates that the input starts with one of the specified numbers,
+// if no digits are provided to the function all digits 0 to 9 are valid
+func LeadingDigit(i ...int) Check <span class="cov8" title="1">{
+        regexStr := "^"
+        if len(i) &gt; 0 </span><span class="cov8" title="1">{
+                regexStr += "["
+                for _, digit := range i </span><span class="cov8" title="1">{
+                        regexStr = regexStr + strconv.Itoa(digit)
+                }</span>
+                <span class="cov8" title="1">regexStr += "]"</span>
+        } else<span class="cov8" title="1"> {
+                regexStr = `^\d`
+        }</span>
+
+        <span class="cov8" title="1">r := regexp.MustCompile(regexStr)
+
+        return func(input string) error </span><span class="cov8" title="1">{
+                if r.MatchString(input) </span><span class="cov8" title="1">{
+                        return nil
+                }</span>
+                <span class="cov8" title="1">return fmt.Errorf("invalid leading digit")</span>
+        }
+}
+
+// DigitCountEquals function validates that the input contains the correct number of digits
+func DigitCountEquals(i int) Check <span class="cov8" title="1">{
+        r := regexp.MustCompile(`\D`)
+
+        return func(input string) error </span><span class="cov8" title="1">{
+                digits := r.ReplaceAllString(input, "")
+                if len(digits) != i </span><span class="cov8" title="1">{
+                        return fmt.Errorf("must contain exactly %d numeric digits", i)
+                }</span>
+                <span class="cov8" title="1">return nil</span>
+        }
+}
+
+// OnlyDigitsOrValidSeparator validates that the input only contains numeric digits or
+// that the input contains a sequence of digits with a validate separator in between
+func OnlyDigitsOrValidSeparator(sep string, seq int) Check <span class="cov8" title="1">{
+        regexStr := fmt.Sprintf(`^\d+$|^(?:\d{%v}|%s)+(\d{%v})$`, seq, sep, seq)
+        r := regexp.MustCompile(regexStr)
+
+        return func(input string) error </span><span class="cov8" title="1">{
+                if r.MatchString(input) </span><span class="cov8" title="1">{
+                        return nil
+                }</span>
+                <span class="cov8" title="1">return fmt.Errorf("only digits with an optional separator(%s) between blocks of %v are valid", sep, seq)</span>
+        }
+}
+
+// DoesNotExceedMaxRepeatingDigits function validates that no single numeric digit is repeated more than
+// the maximum specified times
+func DoesNotExceedMaxRepeatingDigits(max int) Check <span class="cov8" title="1">{
+        var (
+                count    = 0
+                previous byte
+        )
+        return func(input string) error </span><span class="cov8" title="1">{
+                for _, current := range []byte(input) </span><span class="cov8" title="1">{
+                        if current &gt;= 48 &amp;&amp; current &lt;= 57 </span><span class="cov8" title="1">{
+                                switch previous </span>{
+                                case 0:<span class="cov8" title="1">
+                                        count++
+                                        previous = current</span>
+                                case current:<span class="cov8" title="1">
+                                        count++
+                                        if count &gt; max </span><span class="cov8" title="1">{
+                                                return fmt.Errorf("invalid digit sequence: %s occurred %v times in a row. max allowable is %v", string(current), count, max)
+                                        }</span>
+                                default:<span class="cov8" title="1">
+                                        previous = current
+                                        count = 1</span>
+                                }
+                        }
+                }
+                <span class="cov8" title="1">return nil</span>
+        }
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
